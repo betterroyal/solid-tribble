@@ -318,10 +318,19 @@
         if (!el) return;
         el.style.fontSize = "";
         if (!el.clientWidth) return; // 还没布局（隐藏/宽度为 0）时不要盲缩
+        /* ⚠ 量纲必须统一（2026-11-30 修的根源 bug）：
+           大屏用 transform: scale() 把 1920 舞台缩放适配当前窗口，此时
+           Range.getBoundingClientRect() 返回的是「缩放后」的视觉宽度（如 141×0.73=103），
+           而 el.clientWidth 永远是未缩放的布局宽度（131）—— 两者直接比较，
+           明明超宽的文字会被判定成「放得下」，于是不缩、直接被 ellipsis 截成「0…」。
+           这里按元素自身的缩放比把视觉宽度还原成布局宽度后再比较。 */
         const textW = () => {
           const r = document.createRange();
           r.selectNodeContents(el);
-          return r.getBoundingClientRect().width;
+          const w = r.getBoundingClientRect().width;
+          const rectW = el.getBoundingClientRect().width;
+          const scale = el.clientWidth ? rectW / el.clientWidth : 1;
+          return scale > 0 && Math.abs(scale - 1) > 0.001 ? w / scale : w;
         };
         for (let i = 0; i < 10; i++) {
           /* 留 2px 余量：Range 量到的是字形前进宽度，不含行尾右侧留白，
