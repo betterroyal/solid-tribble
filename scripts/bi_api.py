@@ -428,7 +428,7 @@ def build_session(user, pwd, log=print, only=None):
                                                "门店数据-完成率排名(周)",
                                                "咨询数据-完成率排名(周)",
                                                "咨询数据-平均单体排名(周)"]),
-                           ("daily", DAILY_URL_WITH_DATES.format(end=_today()),
+                           ("daily", DAILY_URL_WITH_DATES.format(end=_daily_end()),
                             ["门店每日数据"])):
         if only and key != only:
             if key in old_pages:
@@ -479,10 +479,24 @@ def build_session(user, pwd, log=print, only=None):
 
 # ---------------------------------------------------------------- 重放取数
 
-def _today():
-    """北京日期(与看板 updated_at 同一时区)"""
+def _today(days_ahead=0):
+    """北京日期(与看板 updated_at 同一时区);days_ahead>0 取未来第 N 天"""
     from datetime import datetime, timedelta, timezone
-    return datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
+    now = datetime.now(timezone(timedelta(hours=8))) + timedelta(days=days_ahead)
+    return now.strftime("%Y-%m-%d")
+
+
+def _daily_end():
+    """每日业绩报表的 end_date(取「明天」而不是「今天」)。
+
+    2026-11-30 事故:BI 那边的每日业绩数据源被换成 12 月的数据,而本月还没到
+    (今天 11-30),报表按 end_date=2026-11-30 查出来的区间 [08-15, 11-30] 与
+    新数据(只有 12-01 一行)没有交集 → 页面渲染成空表 → 抓模板时「没有能解析
+    出表格的请求」直接失败,随后重放旧模板也返回空表,daily.json 一直停在旧日期。
+    取「明天」:跨月/换数据源的当天就能覆盖到次月首日的数据;平时多带一个
+    未来日期不会多出任何行(BI 里未来没有业绩),对历史区间没有副作用。
+    """
+    return _today(1)
 
 
 def _post(s, url, body, timeout=30):
@@ -500,8 +514,14 @@ def fetch_page(page, cookies, today=None, timeout=30, log=print, max_chunks=40):
     注意:日期区间是「抓模板那一刻」由页面 URL 决定的,重放改不了
     (2026-10-12 起日期不再出现在请求体里)。所以每日业绩页要拿到今天的区间,
     就必须先用带当天日期的 URL 重抓一次模板 —— 见 build_session(only="daily")。
+
+    每日业绩页的 end_date 用 _daily_end()(明天):请求体里确实有一份
+    end_date=YYYY-MM-DD 的副本(在 preamble 的报表实例参数里),重放时会被
+    patch_date 改成这里给的值 —— 若还按「今天」改,换月当天会重新查成空表。
     """
-    today = today or _today()
+    # 每日业绩页(page url 带 start_date)用「明天」,主报表页维持「今天」
+    if today is None:
+        today = _daily_end() if "start_date" in (page.get("url") or "") else _today()
     items = page["items"]
     preamble = [it for it in items if it.get("role") == "preamble"]
     data_items = [it for it in items if it.get("role") == "data"]

@@ -368,7 +368,15 @@
     const headRow = (storesRaw.rows && storesRaw.rows[0]) || {};
     const biTotalDays = Math.round(num(headRow["总天数"]));
     const D = biTotalDays > 0 ? biTotalDays : 31;
-    const T = Math.min(D, Math.max(1, Math.round(num(headRow["天数"])) || 28));
+    /* 「天数」= 0 不是缺数据，而是「活动还没开始」—— 2026-11-30 的真实情况：
+       BI 的每日业绩数据源换成 12 月后，门店表给的是 天数 0 / 总天数 41 / 时间进度 0。
+       老写法 `Math.round(...) || 28` 把 0 当成缺列、回落到第 28 天，活动首日被反推成
+       11-03，结果 11 月的历史数据全落进窗口，曲线和「每日业绩完成率」都显示成 11 月。
+       现在只有「列不存在 / 空串」才回退 28 天，0 按第 1 天算（= 今天就是活动首日），
+       等 BI 算出天数 1，窗口自然回到 12-01。 */
+    const rawDays = headRow["天数"];
+    const hasDays = rawDays !== "" && rawDays != null && !isNaN(+rawDays);
+    const T = Math.min(D, Math.max(1, hasDays ? Math.round(+rawDays) : 28));
     /* 时间进度：BI 给的就是「天数 ÷ 总天数」的百分比（实测 33/46=71.74），直接用；
        缺列或空串时才退回自算，避免 BI 改版把这张卡打成 0%。 */
     const rawTimePct = headRow["时间进度"];

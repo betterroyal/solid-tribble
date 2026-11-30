@@ -198,11 +198,12 @@ def main():
         print("[模板] 完成 %.2fs" % (time.time() - t_cap))
 
     # 每日业绩报表(2026-10-12 起不再弹参数框)的日期区间,是抓模板时由页面 URL 上的
-    # end_date 决定的,重放改不动(日期不在请求体里)。所以每次抓 daily 之前先用「今天」
-    # 的 URL 重抓一次该页模板(约 30~40s,每天只跑一次)。
+    # end_date 决定的。所以每次抓 daily 之前先用「明天」的 end_date 重抓一次该页模板
+    # (约 30~40s,每天只跑一次)。用明天而不是今天:2026-11-30 BI 把每日数据源换成
+    # 12 月后,「今天」的区间 [08-15,11-30] 与数据无交集 → 页面渲染空表 → 抓模板失败。
     if any(k == "daily" for k, _ in pages):
         t_cap = time.time()
-        print("[模板] 重抓 daily 页模板(end_date=%s)…" % bi_api._today())
+        print("[模板] 重抓 daily 页模板(end_date=%s)…" % bi_api._daily_end())
         rebuilt = rebuild_session(user, pwd, only="daily")
         if rebuilt is not None:
             sess = rebuilt
