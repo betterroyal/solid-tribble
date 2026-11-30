@@ -555,7 +555,15 @@
               : "";
             /* 行类名带指标 key（consult / ticket / store），CSS 据此给「机构周业绩」
                整行压暗、给前两行的「激励项目」留亮色（2026-10-27 需求） */
-            return `<tr class="inc-r inc-${r.key || "x"}">${weekCell}<td class="item">${r.label}</td><td class="who">${r.who}</td><td class="num">${incValue(r.value, r.kind)}</td></tr>`;
+            /* 2026-11-30 需求：详细数据还是 0（活动没开始 / 当天没结算）时，
+               只留「周次 + 激励项目」，「激励对象」「详细数据」两格留空 ——
+               避免把 0.00 / 0.00% 当成真实成绩看，有数了自动恢复显示。 */
+            const hasVal = Number(r.value) > 0;
+            return `<tr class="inc-r inc-${r.key || "x"}">${weekCell}<td class="item">${r.label}</td>${
+              hasVal
+                ? `<td class="who">${r.who}</td><td class="num">${incValue(r.value, r.kind)}</td>`
+                : `<td class="who"></td><td class="num"></td>`
+            }</tr>`;
           })
           .join("");
         return `<table class="more-table inc-table">
@@ -572,24 +580,32 @@
         const days = dt.rows || [];
         if (!days.length)
           return `<p class="more-empty">暂无数据 —— BI「门店每日数据」还没取到「业绩目标 / 业绩完成率」两列，等下一次数据刷新（每天 02:00 抓一次）后再看。</p>`;
+        /* 2026-11-30 需求：这一天还没有实际数据时（实收 = 0 且完成率 = 0，
+           典型是活动还没开始 / BI 当天还没结算），只显示「时间」，
+           门店 / 排名 / 业绩目标 / 实收金额 / 业绩完成率 全留空 ——
+           不把「0.00 / 0.00%」当成当天真实成绩展示。有任意一个数 > 0 就整行铺开。 */
+        const dayCell = (d, span) =>
+          `<td class="dt-day"${span ? ` rowspan="${span}"` : ""}>${d.date}${
+            d.today ? `<span class="dt-tag">今日 · 实时</span>` : ""
+          }</td>`;
         const body = days
-          .map((d) =>
-            d.items
+          .map((d) => {
+            const hasData = (d.items || []).some(
+              (it) => Number(it.actual) > 0 || Number(it.pct) > 0,
+            );
+            if (!hasData)
+              return `<tr class="dt-nodata">${dayCell(d, 1)}<td></td><td></td><td></td><td></td><td></td></tr>`;
+            return d.items
               .map((it, i) => {
                 /* 日期列 rowspan 合并（同一天的第 1、2 名共用一格），与原型一致 */
-                const dayCell =
-                  i === 0
-                    ? `<td class="dt-day" rowspan="${d.items.length}">${d.date}${
-                        d.today ? `<span class="dt-tag">今日 · 实时</span>` : ""
-                      }</td>`
-                    : "";
+                const day = i === 0 ? dayCell(d, d.items.length) : "";
                 /* 实收金额（2026-10-27 用户要求）：走 fmtY 固定两位小数 + 千分位，
                    与 BI 报表里的显示完全一致（4,800 → 4,800.00）；目标仍是整数。 */
                 /* 行类名 dt-r1 / dt-r2：CSS 据此把「第二名」整行压成 .dt-rank 同色 */
-                return `<tr class="dt-r${it.rank}">${dayCell}<td class="dt-store">${it.name}</td><td class="dt-rank r${it.rank}">第${it.rank}名</td><td class="num">${fmtCell(it.target)}</td><td class="num">${fmtY(it.actual)}</td><td class="num dt-pct">${Number(it.pct).toFixed(2)}%</td></tr>`;
+                return `<tr class="dt-r${it.rank}">${day}<td class="dt-store">${it.name}</td><td class="dt-rank r${it.rank}">第${it.rank}名</td><td class="num">${fmtCell(it.target)}</td><td class="num">${fmtY(it.actual)}</td><td class="num dt-pct">${Number(it.pct).toFixed(2)}%</td></tr>`;
               })
-              .join(""),
-          )
+              .join("");
+          })
           .join("");
         return `<table class="more-table dt-table">
           <thead><tr><th>时间</th><th>门店</th><th>排名</th><th>业绩目标</th><th>实收金额</th><th>业绩完成率</th></tr></thead>
