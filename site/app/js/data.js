@@ -518,6 +518,12 @@
     const cTotal = pickCol(/总业绩/);
     const cToday = pickCol(/今日到诊/);
     const cRevToday = pickCol(/今日.*(业绩|实收|金额)/);
+    /* 2026-11-30 需求：BI「市场各小组数据」新增「初诊目标 / 初诊完成率」两列。
+       初诊目标 = 该组当月初诊人数目标（人）；初诊完成率 = 到诊 / 初诊目标。
+       ⚠ BI 这一列给的是 0~1 的小数（和门店表、市场表的完成率同口径，界面上的
+         0.0000 就是 0%），所以这里统一换成百分数存，前端直接用。 */
+    const cInitTarget = pickCol(/初诊目标/);
+    const cInitRate = pickCol(/初诊.*完成率|初诊率/);
     const groups = CONFIG.groups
       .map((g) => {
         const r = gRows.find((x) => String(x["所属部门"]).trim() === g.name);
@@ -529,6 +535,16 @@
           total: (cTotal ? num(r[cTotal]) : 0) / 1e4, // 总业绩（元 → 万）
           today: cToday ? num(r[cToday]) : 0, // 今日到诊（人）
           revToday: cRevToday ? num(r[cRevToday]) : 0, // 今日业绩（元）
+          initTarget: cInitTarget ? num(r[cInitTarget]) : 0, // 初诊目标（人）
+          /* 初诊完成率（百分数）。≤10 视为 0~1 小数（1.161 → 116.1%）；
+             大于 10 视为 BI 已经给了百分数（防止口径被改成 116.1 时放大 100 倍）。 */
+          initRate:
+            cInitRate && r[cInitRate] !== "" && r[cInitRate] != null
+              ? (() => {
+                  const n = num(r[cInitRate]);
+                  return n <= 10 ? n * 100 : n;
+                })()
+              : null,
         };
       })
       .filter(Boolean);
@@ -568,6 +584,8 @@
               today: g.today,
               revToday: g.revToday,
               share: g.share,
+              initTarget: g.initTarget, // 初诊目标（人）
+              initRate: g.initRate, // 初诊完成率（百分数，null = BI 没这列 / 值空）
             };
           }
           return null;

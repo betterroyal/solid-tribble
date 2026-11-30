@@ -273,15 +273,23 @@
           : `<b>${fmtI(c.cum)}</b>人 · 目标 <b>${fmtI(c.target)}</b>人`;
       /* 小组 chip 的小字行（2026-10-19 需求）：改为「今日初诊：N 人」。
          渠道 chip 保持「今日 N · 完成率 R%」不变。
-         2026-10-30：数字改挂 .cv-n（字号继承父级），供 fitChipLine() 整行缩放时一起缩。 */
+         2026-10-30：数字改挂 .cv-n（字号继承父级），供 fitChipLine() 整行缩放时一起缩。
+         2026-11-30 需求：小组也要显示「初诊完成率」（BI「市场各小组数据」新增列），
+         放在进度条下面。为省宽度不写「人」字、用 · 分隔，与旁边「市场」chip 的
+         「今日 N · 完成率 R%」同一个排版节奏（小组 chip 本来就窄一档，fitChipLine 会兜底缩字）。 */
+      const pct2 = (v) => (v == null || isNaN(v) ? "—" : Number(v).toFixed(2));
       const chipLine2 = (c) =>
         c.kind === "group"
-          ? `今日初诊：<b class="cv-n">${fmtI(c.today)}</b>人`
+          ? `今日 <b class="cv-n">${fmtI(c.today)}</b> · 完成率 <b class="cv-n">${pct2(c.initRate)}%</b>`
           : `今日 <b class="cv-n">${fmtI(c.today)}</b> · 完成率 ${c.rate.toFixed(2)}%`;
       /* 小组 chip 的条（2026-10-16 需求）：黄线填充改为 0%（原先恒为 100% 通长黄线）；
-         渠道 chip 仍按完成率填充。小组本身没有可比的完成率口径，黄线会误导。 */
+         渠道 chip 仍按完成率填充。小组本身没有可比的完成率口径，黄线会误导。
+         2026-11-30 更新：BI 新增「初诊完成率」后小组终于有了自己的完成率口径，
+         条形改按它填充 —— 否则条是空的、下面却写着完成率，两者对不上。 */
       const chipBarW = (c) =>
-        c.kind === "group" ? 0 : Math.round(clamp(c.rate, 0, 100));
+        c.kind === "group"
+          ? Math.round(clamp(c.initRate || 0, 0, 100))
+          : Math.round(clamp(c.rate, 0, 100));
       const chipHTML = (c) => `<div class="chip chip-${c.kind}">
             <div class="chip-name"><span class="dot" style="background:${c.color}"></span>${c.name}</div>
             <div class="chip-val">${chipLine1(c)}</div>
@@ -293,7 +301,11 @@
          原来被 .chip-val 的 ellipsis 截成「125.5…」，完成率看不全。
          这里按「字数越多、字号越小」自动适配：以 14px 为基准，整行超出可用宽度时
          等比缩小（下限 10px，仍放不下才截断），保证两个完成率都能完整显示。
-         注意：.chip-val 里加粗的数字用 .cv-n（font:inherit），否则它固定字号会撑破行。 */
+         注意：.chip-val 里加粗的数字用 .cv-n（font:inherit），否则它固定字号会撑破行。
+         2026-11-30：小组 chip 小字行变长（多了完成率）后暴露一个老问题 ——
+         scrollWidth / clientWidth 都是取整值，内容 131.4px 放进 131px 时两者都读成
+         131，循环判定「放得下」，实际却截成了「0.00…」。改成用 Range 量真实
+         文字宽度（亚像素），超了才缩，不会再误判。 */
       const CHIP_FS_BASE = 14;
       const CHIP_FS_MIN = 10;
       let chipRefs = [];
@@ -301,13 +313,25 @@
         if (!el) return;
         el.style.fontSize = "";
         if (!el.clientWidth) return; // 还没布局（隐藏/宽度为 0）时不要盲缩
-        let fs = CHIP_FS_BASE;
-        // clientWidth/scrollWidth 都是取整值，逐轮收敛，最多 6 轮
-        for (let i = 0; i < 6 && el.scrollWidth > el.clientWidth + 0.5; i++) {
-          const ratio = el.clientWidth / el.scrollWidth;
-          fs = Math.max(CHIP_FS_MIN, Math.floor(fs * ratio * 10) / 10);
-          el.style.fontSize = fs + "px";
-          if (fs <= CHIP_FS_MIN) break;
+        const textW = () => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          return r.getBoundingClientRect().width;
+        };
+        for (let i = 0; i < 10; i++) {
+          /* 留 2px 余量：Range 量到的是字形前进宽度，不含行尾右侧留白，
+             贴边（如 130.9 放进 131）时浏览器仍会吐省略号吃掉最后一位。 */
+          const avail = el.clientWidth - 2;
+          const need = textW();
+          if (need <= avail) break;
+          const fsNow = parseFloat(getComputedStyle(el).fontSize) || CHIP_FS_BASE;
+          let next = Math.floor(fsNow * (avail / need) * 10) / 10;
+          /* 比例算下来没变小（剩余差不到 0.1px）时强推一档，否则会停在贴边状态 */
+          if (next >= fsNow) next = Math.floor((fsNow - 0.2) * 10) / 10;
+          next = Math.max(CHIP_FS_MIN, next);
+          if (next >= fsNow) break;
+          el.style.fontSize = next + "px";
+          if (next <= CHIP_FS_MIN) break;
         }
       }
       const fitChips = () =>
@@ -378,13 +402,35 @@
         return HEAD_RENAME[base] || base;
       };
       const isRateCol = (c) => /完成率/.test(c);
-      const fmtRate = (v) => {
+      const fmtRate = (v, col) => {
         if (v === "" || v == null) return "—";
         const n = +v;
-        return isNaN(n) ? String(v) : `${(n <= 1 ? n * 100 : n).toFixed(2)}%`;
+        if (isNaN(n)) return String(v);
+        /* 2026-11-30：小组的「初诊完成率」BI 给的是 0~1 小数（界面 0.0000），
+           和门店/市场表同口径。原来统一用「≤1 才 ×100」判断，一旦某组超额
+           （1.161 = 116.1%）就会被当成百分数显示成 1.16%。这列已知是小数口径，
+           改成「≤10 一律 ×100」：116.1% → 1.161 正确放大；万一 BI 真给了 116.1
+           （>10）则原样显示，不会放大 100 倍。 */
+        if (/初诊.*完成率/.test(col || "")) {
+          return `${(n <= 10 ? n * 100 : n).toFixed(2)}%`;
+        }
+        return `${(n <= 1 ? n * 100 : n).toFixed(2)}%`;
       };
-      const tableHTML = (raw) => {
-        const cols = (raw && raw.columns) || [];
+      /* 2026-11-30 需求：BI「市场各小组数据」新增「初诊目标 / 初诊完成率」，
+         位置要求是「初诊目标 → 到诊人数 → 初诊完成率」，其余列顺序不变。
+         只在 groups 这张表重排；BI 若还没出这两列（旧数据 / 抓取未更新）就原样输出，
+         不会因为列缺失把整张表弄乱。 */
+      const GROUPS_COL_ORDER = ["初诊目标", "到诊人数", "初诊完成率"];
+      const orderCols = (rawCols, key) => {
+        const cols = rawCols || [];
+        if (key !== "groups") return cols;
+        if (!GROUPS_COL_ORDER.every((c) => cols.includes(c))) return cols;
+        const head = cols.slice(0, 1); // 首列「所属部门」永远留在最左
+        const rest = cols.slice(1).filter((c) => !GROUPS_COL_ORDER.includes(c));
+        return [...head, ...GROUPS_COL_ORDER, ...rest];
+      };
+      const tableHTML = (raw, key) => {
+        const cols = orderCols(raw && raw.columns, key);
         const rows = (raw && raw.rows) || [];
         if (!cols.length || !rows.length) return `<p class="more-empty">暂无数据</p>`;
         const head = cols.map((c) => `<th>${headText(c)}</th>`).join("");
@@ -398,7 +444,7 @@
                   return `<td>${storeNameFix(nm)}</td>`;
                 }
                 const cell = isMoneyCol(c) ? fmtMoneyFixed(r[c]) : fmtCell(r[c]);
-                return `<td class="num">${isRateCol(c) ? fmtRate(r[c]) : cell}</td>`;
+                return `<td class="num">${isRateCol(c) ? fmtRate(r[c], c) : cell}</td>`;
               })
               .join("");
             return `<tr>${tds}</tr>`;
@@ -414,11 +460,15 @@
       /* html 优先：给了就直接当弹窗正文（「激励排名」这类自绘表格用），
          否则按 secs 拼成「小标题 + 原始表」的多段结构（网电/市场明细用）。
          boxClass（2026-10-27）：「激励排名」弹窗要左右两栏，得比默认 960px 更宽，
-         这里给 .modal-box 挂一个类；其它弹窗不传 → 自动摘掉，互不影响。 */
+         这里给 .modal-box 挂一个类；其它弹窗不传 → 自动摘掉，互不影响。
+         2026-11-30：表格列变多后市场弹窗也走宽版（mkt-box），见 CSS。 */
       const openMore = (title, secs, html, boxClass) => {
         $("moreTitle").textContent = title;
         const box = document.querySelector("#moreMask .modal-box");
-        if (box) box.classList.toggle("inc-box", boxClass === "inc-box");
+        if (box) {
+          box.classList.toggle("inc-box", boxClass === "inc-box");
+          box.classList.toggle("mkt-box", boxClass === "mkt-box");
+        }
         $("moreBody").innerHTML =
           html != null
             ? html
@@ -426,7 +476,7 @@
                 .map(
                   (s) =>
                     `<div class="more-sec-title">${s.title}</div>` +
-                    tableHTML(MODEL.tables && MODEL.tables[s.key]),
+                    tableHTML(MODEL.tables && MODEL.tables[s.key], s.key),
                 )
                 .join("");
         moreMask.hidden = false;
@@ -448,10 +498,15 @@
         ]),
       );
       $("moreMkt").addEventListener("click", () =>
-        openMore("市场 / 各小组明细", [
-          { title: "市场数据", key: "market" },
-          { title: "市场各小组数据", key: "groups" },
-        ]),
+        openMore(
+          "市场 / 各小组明细",
+          [
+            { title: "市场数据", key: "market" },
+            { title: "市场各小组数据", key: "groups" },
+          ],
+          null,
+          "mkt-box",
+        ),
       );
       /* ── 「激励排名」弹窗（2026-10-26 需求）──
          数据是 BI 三张周排名表并出来的（data.js 的 buildIncentive），
