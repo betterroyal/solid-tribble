@@ -142,8 +142,10 @@
   ];
 
   /* 三张周排名表 → { weeks:[{week,date,count}], rows:[{week,label,who,value,kind}], empty }
-     按周合并；周的排序优先用「年周_时间」，没有日期就按周序号。 */
-  function buildIncentive(ranks) {
+     按周合并；周的排序优先用「年周_时间」，没有日期就按周序号。
+     opts.today（UTC 毫秒）：今天；opts.maxWeek：当前活动第几周。
+     两个都用于裁掉「还没开始的周」，见下方 shownWeeks。 */
+  function buildIncentive(ranks, opts) {
     const colOf = (raw, res, exclude) => {
       const cols = (raw && raw.columns) || [];
       for (const re of res) {
@@ -210,15 +212,33 @@
         const nb = +(/(\d+)/.exec(b.week) || [])[1] || 0;
         return a.order - b.order || na - nb;
       });
+    /* ── 只保留「已经开始」的周（2026-11-30 用户需求）──────────────────────
+       BI 三张周排名表会把活动全部周（当前 6 周）都返回，未来周的值全是 0，
+       弹窗里排一长串没开始的周没有意义。今天在第 N 周就只出 1~N 周。
+       判定用两种口径，任一通过即保留：
+         ① 周起始日 ≤ 今天 —— BI「年周_时间」给的是该周的周一
+            （实测 第1周=2026-11-30、第2周=12-07、第3周=12-14），最准；
+         ② 周序号 ≤ 当前活动周 N —— N = ceil(活动第几天 ÷ 7)，
+            只在 ① 拿不到日期时兜底（BI 哪天把年周_时间列去掉也不会误删）。
+       周次解析不出数字的（BI 改了文案）一律保留，宁可多显示也不误删。 */
+    const todayUTC = opts && opts.today;
+    const maxWeek = opts && opts.maxWeek;
+    const weekNo = (w) => +((/(\d+)/.exec(w.week) || [])[1]);
+    const started = (w) => {
+      if (w.order && todayUTC) return w.order <= todayUTC;
+      const n = weekNo(w);
+      return !n || !(maxWeek > 0) || n <= maxWeek;
+    };
+    const shownWeeks = weeks.filter(started);
     const rank = (label) => INCENTIVE_ITEMS.findIndex((x) => x.label === label);
     const rows = [];
-    weeks.forEach((w) => {
+    shownWeeks.forEach((w) => {
       w.items.sort((a, b) => rank(a.label) - rank(b.label));
       w.items.forEach((it) => rows.push({ week: w.week, ...it }));
       w.count = w.items.length;
     });
     return {
-      weeks: weeks.map((w) => ({ week: w.week, date: w.date, count: w.count })),
+      weeks: shownWeeks.map((w) => ({ week: w.week, date: w.date, count: w.count })),
       rows,
       empty: !rows.length,
     };
@@ -638,7 +658,14 @@
        都不报错，只是对应那一行不出现；全缺时弹窗显示「暂无数据」。
        列名一律按关键字找（年周/周/行号、门店/咨询人员、完成率/平均单体），
        BI 端微调列名不会把这张表弄断。 */
-    const incentive = buildIncentive(rankRaws || {});
+    /* 第 2 个参数：今天（UTC 毫秒，用于按周起始日裁掉还没开始的周）
+       + 当前是活动第几周 ceil(T/7)（周日期缺失时兜底）。
+       T 已按 BI「天数」取过值（活动没开始时为 1 → 只显示第 1 周）。 */
+    const cnToday = cnNow();
+    const incentive = buildIncentive(rankRaws || {}, {
+      today: Date.UTC(cnToday.getFullYear(), cnToday.getMonth(), cnToday.getDate()),
+      maxWeek: Math.ceil(T / 7),
+    });
 
     /* 每日业绩完成率 TOP2（2026-10-27 需求）：每日表取历史、门店表补今日，
        结果挂在「激励排名」弹窗左边的表格上。详见 buildDailyTop2 的注释。

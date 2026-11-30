@@ -267,20 +267,26 @@
       /* ── 顶部 chip：两种口径
          channel：X人 · 目标 Y人 ／ 今日 N · 完成率 R%（条形 = 完成率）
          group  ：X人 · 总业绩 Y万 ／ 今日 N（条形恒为 0%，见下） */
+      /* 2026-11-30 需求：市场一组 / 二组改成与「市场」渠道 chip 完全同构 ——
+         上行「X人 · 目标 Y人」，下行「今日 N · 完成率 R%」。
+         小组的目标 / 完成率取 BI「市场各小组数据」的「初诊目标 / 初诊完成率」，
+         实测 一组 603 + 二组 750 = 市场表「总目标」1,353，口径与渠道 chip 一致。
+         原先小组 chip 上行是「X人 · 总业绩 Y万」，这次不再出现（业绩看「更多」明细）。 */
       const chipLine1 = (c) =>
         c.kind === "group"
-          ? `<b>${fmtI(c.cum)}</b>人 · <b>${fmtW(c.total)}</b>万`
+          ? `<b>${fmtI(c.cum)}</b>人 · 目标 <b>${fmtI(c.initTarget || 0)}</b>人`
           : `<b>${fmtI(c.cum)}</b>人 · 目标 <b>${fmtI(c.target)}</b>人`;
-      /* 小组 chip 的小字行（2026-10-19 需求）：改为「今日初诊：N 人」。
-         渠道 chip 保持「今日 N · 完成率 R%」不变。
-         2026-10-30：数字改挂 .cv-n（字号继承父级），供 fitChipLine() 整行缩放时一起缩。
-         2026-11-30：曾把「完成率 R%」也挤进这一行，小组 chip 比渠道 chip 窄一档，
-         挤到 12px 还显示不全 —— 按用户要求改回只显示「今日初诊：N 人」，
-         初诊完成率只体现在进度条的填充长度上（不再出文字）。 */
-      const chipLine2 = (c) =>
-        c.kind === "group"
-          ? `今日初诊：<b class="cv-n">${fmtI(c.today)}</b>人`
-          : `今日 <b class="cv-n">${fmtI(c.today)}</b> · 完成率 ${c.rate.toFixed(2)}%`;
+      /* 小组 chip 的小字行：2026-11-30 起与渠道 chip 统一成「今日 N · 完成率 R%」，
+         完成率取 BI 的「初诊完成率」（百分数，null = BI 没这列 / 值空 → 显示「—」）。
+         2026-10-30 曾因小组 chip 比渠道 chip 窄、挤到 12px 仍被截断而改回「今日初诊：N 人」；
+         这次两行文案已与渠道 chip 同构，靠 fitChipLine() 自动缩放兜住宽度。
+         数字仍挂 .cv-n（字号继承父级），整行缩放时一起缩。 */
+      const chipLine2 = (c) => {
+        const rate = c.kind === "group" ? c.initRate : c.rate;
+        const rateTxt =
+          rate == null || isNaN(rate) ? "—" : Number(rate).toFixed(2) + "%";
+        return `今日 <b class="cv-n">${fmtI(c.today)}</b> · 完成率 ${rateTxt}`;
+      };
       /* 小组 chip 的条（2026-10-16 需求）：黄线填充改为 0%（原先恒为 100% 通长黄线）；
          渠道 chip 仍按完成率填充。小组本身没有可比的完成率口径，黄线会误导。
          2026-11-30 更新：BI 新增「初诊完成率」后小组终于有了自己的完成率口径，
@@ -333,8 +339,15 @@
           if (next <= CHIP_FS_MIN) break;
         }
       }
+      /* 2026-11-30：小组 chip 上行文案变长（「0人 · 目标 603人」），两行都可能超宽，
+         所以上行也走同一套缩放（放得下时是空操作，不会改变字号）。 */
       const fitChips = () =>
-        chipRefs.forEach((chips) => chips.forEach((ref) => fitChipLine(ref.line2)));
+        chipRefs.forEach((chips) =>
+          chips.forEach((ref) => {
+            fitChipLine(ref.line1);
+            fitChipLine(ref.line2);
+          }),
+        );
 
       function renderChips(m) {
         const cards = m.channelCards || [];

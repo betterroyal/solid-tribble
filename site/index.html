@@ -390,10 +390,13 @@
                随后按要求把「目标」挪到最前；最后按要求**先隐藏「目标」按钮**
                （加 seg-hide 类，见 style.css），功能与数据链路全部保留 ——
                要恢复显示，把下面 data-by="target" 那枚按钮的 class 里的 seg-hide 删掉即可。 -->
+          <!-- 2026-11-30 需求：「目标」按钮放出来（此前一直挂 seg-hide 隐藏）。
+               健康顾问这里可见按钮 = 目标 / 业绩 / 完成率 / 平均单体，初始仍是「完成率」。
+               点「目标」按业绩目标降序，右上角单位随 storeTag()/rkTag() 变成「万元」。 -->
           <div class="hd-col">
             <span class="tag" id="tagConsult" data-page-node-id="scFnl15bqPgjUEw5bwAO5I">全部 16 人 · 完成率</span>
             <div class="seg" data-rank="rowsConsult">
-              <button type="button" class="seg-btn seg-hide" data-by="target">目标</button>
+              <button type="button" class="seg-btn" data-by="target">目标</button>
               <button type="button" class="seg-btn" data-by="amount">业绩</button>
               <button type="button" class="seg-btn on" data-by="pct">完成率</button>
               <button type="button" class="seg-btn" data-by="avg">平均单体</button>
@@ -414,10 +417,12 @@
           <!-- 与「健康顾问业绩」同构（2026-10-16）：两块面板的排序各自独立，互不影响。
                2026-10-26：同样有「目标」按钮（曾排在最前），现同样加 seg-hide 先隐藏；
                医生表没有「平均单体」列，所以本面板可见按钮为 业绩 / 完成率。 -->
+          <!-- 2026-11-30 需求：与「健康顾问业绩」一致，「目标」按钮放出来。
+               可见按钮 = 目标 / 业绩 / 完成率（医生表没有「平均单体」列）。 -->
           <div class="hd-col">
             <span class="tag" id="tagDoctor" data-page-node-id="x02npfRNWDVHyEkIwSiJ5l">全部 38 人 · 完成率</span>
             <div class="seg" data-rank="rowsDoctor">
-              <button type="button" class="seg-btn seg-hide" data-by="target">目标</button>
+              <button type="button" class="seg-btn" data-by="target">目标</button>
               <button type="button" class="seg-btn" data-by="amount">业绩</button>
               <button type="button" class="seg-btn on" data-by="pct">完成率</button>
             </div>
@@ -521,7 +526,7 @@
       </div>
     </div>
 
-        <script src="app/js/data.js?v=20261130-03"></script>
-    <script type="module" src="app/js/main.js?v=20261130-02"></script>
+        <script src="app/js/data.js?v=20261130-04"></script>
+    <script type="module" src="app/js/main.js?v=20261130-03"></script>
   </body>
 </html>
