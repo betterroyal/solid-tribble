@@ -734,11 +734,12 @@
         color: var(--gold-num);
         font-weight: 700;
       }
-      /* 「第二名」整行统一压成 .dt-rank 的淡粉白（2026-10-27 需求）：
-         门店名/目标/实收/完成率原本各有各的颜色，这一行全部让位给同一个色值，
-         用 .more-table.dt-table tbody tr.dt-r2 td（3 类 + 3 标签）压过
+      /* 「第 1 名以外」整行统一压成 .dt-rank 的淡粉白（2026-10-27 需求；
+         2026-12-02 改成全部门店后从「仅第 2 名」扩到 2~N 名，保住「第 1 名最亮」
+         的层次）：门店名/目标/实收/完成率原本各有各的颜色，这一档全部让位给同一个
+         色值，用 .more-table.dt-table tbody tr:not(.dt-r1) td 压过
          .dt-table td.dt-store / td.dt-pct 这些单格规则。 */
-      .more-table.dt-table tbody tr.dt-r2 td {
+      .more-table.dt-table tbody tr:not(.dt-r1) td {
         color: var(--text-sub);
       }
       /* 6 卡布局（2026-10-16 需求）：

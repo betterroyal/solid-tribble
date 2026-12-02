@@ -570,9 +570,9 @@
           <thead><tr><th>周次</th><th>激励项目</th><th>激励对象</th><th>详细数据</th></tr></thead>
           <tbody>${body}</tbody></table>`;
       };
-      /* 左栏：每日业绩完成率 TOP2（2026-10-27 需求）
+      /* 左栏：每日业绩完成率榜（2026-10-27 需求；2026-12-02 改为全部门店）
          BI「门店每日数据」新增「业绩目标 / 业绩完成率」两列后，把每天的完成率
-         第一名、第二名做成表，按日期从今天往前排（降序）。历史日用每日表的原生值；
+         按门店全部列出（名次 1..N），按日期从今天往前排（降序）。历史日用每日表的原生值；
          今日行改用门店表的实时「今日业绩」并重算完成率 —— 口径见 data.js 的
          buildDailyTop2，与外面曲线图完全同源（总额、目标、完成率都对得上） */
       const dailyTop2HTML = () => {
@@ -597,11 +597,11 @@
               return `<tr class="dt-nodata">${dayCell(d, 1)}<td></td><td></td><td></td><td></td><td></td></tr>`;
             return d.items
               .map((it, i) => {
-                /* 日期列 rowspan 合并（同一天的第 1、2 名共用一格），与原型一致 */
+                /* 日期列 rowspan 合并（同一天的所有门店共用一格） */
                 const day = i === 0 ? dayCell(d, d.items.length) : "";
                 /* 实收金额（2026-10-27 用户要求）：走 fmtY 固定两位小数 + 千分位，
                    与 BI 报表里的显示完全一致（4,800 → 4,800.00）；目标仍是整数。 */
-                /* 行类名 dt-r1 / dt-r2：CSS 据此把「第二名」整行压成 .dt-rank 同色 */
+                /* 行类名 dt-r{名次}：CSS 据此把「第 1 名」以外的整行压成 .dt-rank 同色 */
                 return `<tr class="dt-r${it.rank}">${day}<td class="dt-store">${it.name}</td><td class="dt-rank r${it.rank}">第${it.rank}名</td><td class="num">${fmtCell(it.target)}</td><td class="num">${fmtY(it.actual)}</td><td class="num dt-pct">${Number(it.pct).toFixed(2)}%</td></tr>`;
               })
               .join("");
