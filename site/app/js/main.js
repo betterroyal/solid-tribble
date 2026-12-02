@@ -1660,9 +1660,17 @@
           tip.innerHTML = HAS[i]
             ? `${dayFull(i)} · <b>${se.data[i].toFixed(2)}</b> 万<br>累计 <b>${se.cum[i].toFixed(2)}</b> 万 · ${se.name}`
             : `${dayFull(i)} · <b class="na">暂无数据</b><br>累计 <b>${se.cum[i].toFixed(2)}</b> 万 · ${se.name}`;
+          /* 2026-12-02：翻不翻到左边，改看「右边缘会不会出界」，不再只看天数比例 ——
+             活动刚开始只有 1~2 天数据时 NDAY 很小（今天 NDAY=2），最后一天 i=1
+             不满足 2/3 条件，tip 从点的右侧展开被面板裁掉，12 月 2 日那条看不全。 */
           const tw = tip.offsetWidth / SCALE;
-          tip.style.left = x + (i > (NDAY * 2) / 3 ? -tw - 16 : 16) + "px";
-          tip.style.top = clamp(y - 30, 4, TH - 60) + "px";
+          let tipLeft = i > (NDAY * 2) / 3 ? x - tw - 16 : x + 16;
+          if (tipLeft + tw > TW - 4) tipLeft = x - tw - 16; // 右侧放不下 → 翻到点的左边
+          if (tipLeft < 4) tipLeft = 4; // 左边也放不下 → 贴住面板左沿
+          tip.style.left = tipLeft + "px";
+          /* 高度按 tip 实际高度收底，原来写死 60 时两行文案会有一条边被面板切掉 */
+          const th = tip.offsetHeight / SCALE;
+          tip.style.top = clamp(y - 30, 4, Math.max(4, TH - th - 4)) + "px";
         });
         trendSvg.addEventListener("mouseleave", () => {
           tip.style.display = "none";
