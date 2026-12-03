@@ -1455,9 +1455,19 @@
           html += `<text class="axis-txt" x="${AXIS_X}" y="${+y + 5}" text-anchor="start">${fmtTick(val)}</text>`;
         }
         /* X 刻度：每 5 天一格（第 1/5/10/15… 天），只画到数据末尾；
-           末尾那天与上一格相距 ≥2 天时补一个标签，让「最后一天」始终能看到 */
-        const xt = [0, 4, 9, 14, 19, 24, 29].filter((i) => i < NDAY);
-        if (NDAY - 1 - xt[xt.length - 1] >= 2) xt.push(NDAY - 1);
+           末尾那天与上一格相距 ≥2 天时补一个标签，让「最后一天」始终能看到。
+           2026-12-03 需求：数据天数 ≤10 时改成**逐日标注**。
+           原因：活动刚开（第 3 天）时上面这套只落「第 1 天」和「最后一天」两个刻度，
+           中间那天（12/2）既没有刻度文字、也没有圆点，看起来像当天数据丢了；
+           实际 12/2 是有数据的（45.26 万），曲线也过这个点。
+           天数多了（>10）仍回到 5 天一格，避免 41 天全标满把轴挤花。 */
+        let xt;
+        if (NDAY <= 10) {
+          xt = Array.from({ length: NDAY }, (_, i) => i);
+        } else {
+          xt = [0, 4, 9, 14, 19, 24, 29].filter((i) => i < NDAY);
+          if (NDAY - 1 - xt[xt.length - 1] >= 2) xt.push(NDAY - 1);
+        }
         xt.forEach((i) => {
           html += `<text class="axis-txt" x="${xAt(i).toFixed(1)}" y="${TH - 6}" text-anchor="middle">${dayLabel(i)}</text>`;
         });
