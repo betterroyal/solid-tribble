@@ -876,8 +876,12 @@
       const hPct = $("hPct");
       const hSubVal = $("hSubVal");
       /* 水球下方数值行（2026-10-13 需求）：实收 / 目标（2026-10-30 起标签去掉了「基础」二字），
-         单位万元、2 位小数 */
-      const heroSubText = (rev, base) => `${fmtW(rev)} / ${fmtW(base)} 万元`;
+         单位万元、2 位小数。
+         2026-12-03 需求：进入「隐藏金额」模式后这一行不再出现实收，只留目标金额。 */
+      const hSub = $("hSub");
+      let revHidden = false;
+      const heroSubText = (rev, base) =>
+        revHidden ? `${fmtW(base)} 万元` : `${fmtW(rev)} / ${fmtW(base)} 万元`;
       let heroRev = totalRev,
         heroBase = totalBase;
       const TARGET_W = 0.73 * 2 * H.R_BALL; // 259.9 用户单位
@@ -893,6 +897,30 @@
         hPct.style.fontSize = fs.toFixed(2) + "px";
       }
       fitHeroNumber(KPI.revPct.toFixed(2) + "%");
+
+      /* ══════════════════════════════════════════════════════════
+       * 「隐藏金额」模式（2026-12-03 需求）
+       * 点右下角「数据更新于 …」（#footUpdated，已由 <div> 改成 <button>）触发：
+       *   · body 挂 .hide-rev → CSS 收掉 ①KPI 今日业绩 ②业绩进度的实收 ③门店框的今日数据
+       *   · 水球这里改成只显示居中的目标金额（hSub 文案 + hSubVal 数值）
+       * 规则（与用户确认）：
+       *   只隐藏、不切换 —— 再点一次不做任何事；
+       *   不落盘、不进 URL —— 下一次 5 分钟心跳（applyModel 开头）或刷新页面就回到完整显示；
+       *   外观零变化 —— 按钮不加 hover/active/focus 高亮，只多一个手型光标（见 CSS ⑭）。
+       * 两行文字的 y 仍是 388 / 414，即「目标 / 1,210.00 万元」照旧落在
+       * 「9.78%」正下方水平居中，不往上挪、不与大数字重叠。
+       * ══════════════════════════════════════════════════════════ */
+      function setRevHidden(on) {
+        revHidden = !!on;
+        document.body.classList.toggle("hide-rev", revHidden);
+        if (hSub) hSub.textContent = revHidden ? "目标" : "实收 / 目标";
+        if (hSubVal) hSubVal.textContent = heroSubText(heroRev, heroBase);
+        /* 门店框「今日数据」重新显示后兜一次字号自适应：隐藏期间 clientWidth 量不到 0，
+           fitTodayVal 会直接 return，字号兜底得在恢复可见后再跑一遍 */
+        if (!revHidden) labels.forEach((el) => el && fitTodayVal(el));
+      }
+      const footBtn = $("footUpdated");
+      if (footBtn) footBtn.addEventListener("click", () => setRevHidden(true));
 
       /* 弧段 hover tooltip */
       const arcTip = $("arcTip");
@@ -1140,7 +1168,7 @@
               <div class="sp-l1">
                 <span class="dot" style="background:${s.color}"></span>
                 <span class="sp-name">${s.name}</span>
-                <span class="sp-meta">实收 ${spNum(id, "amount", fmtW(s.actual))} / 目标 ${spNum(id, "target", fmtW(s.targetBase))}${spAvg(id, s)}</span>
+                <span class="sp-meta"><span class="sp-rev">实收 ${spNum(id, "amount", fmtW(s.actual))} / </span>目标 ${spNum(id, "target", fmtW(s.targetBase))}${spAvg(id, s)}</span>
               </div>
               <div class="sp-bar-wrap">
                 <span class="sp-bar"><i data-w="${spBarW(id, s, list)}"></i></span>
@@ -1175,7 +1203,7 @@
         list.forEach((s, i) => {
           const row = rows[i];
           row.querySelector(".sp-meta").innerHTML =
-            `实收 ${spNum(id, "amount", fmtW(s.actual))} / 目标 ${spNum(id, "target", fmtW(s.targetBase))}${spAvg(id, s)}`;
+            `<span class="sp-rev">实收 ${spNum(id, "amount", fmtW(s.actual))} / </span>目标 ${spNum(id, "target", fmtW(s.targetBase))}${spAvg(id, s)}`;
           row.querySelector(".sp-bar i").style.width = spBarW(id, s, list) + "%";
           const pctEl = row.querySelector(".sp-pct");
           if (animate)
@@ -1860,6 +1888,10 @@
 
       /* 一次心跳 = 全板原地刷新 */
       function applyModel(m, animate) {
+        /* 2026-12-03 需求：心跳刷新后自动回到完整显示（隐藏金额只是一次性查看态，
+           与用户确认的「不切换 + 心跳恢复」一致）。必须在 updateHero 之前摘掉，
+           否则这一拍还会按隐藏态写「目标」文案。 */
+        if (revHidden) setRevHidden(false);
         updateKPI(m, animate);
         updateChips(m);
         updateHero(m, animate);

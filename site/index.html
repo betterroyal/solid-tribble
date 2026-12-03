@@ -31,7 +31,7 @@
     底部折线，页面不重载。历史日序列固定，增长落在「今天」的
     数据点上；左下角有心跳指示器（倒计时 + 刷新闪烁）。
   ============================================================-->
-        <link rel="stylesheet" href="app/css/style.css?v=20261202-01" />
+        <link rel="stylesheet" href="app/css/style.css?v=20261203-01" />
   </head>
   <body data-page-node-id="v0FKEsf7Q6nRDLdoApuXJm">
     <div id="stage" data-page-node-id="kpHgrNEEkZe6PAno3AZiqG">
@@ -512,7 +512,11 @@
         <span class="hb-dot" data-page-node-id="Zt2YRKpWM0av7BPilP6weL"></span>
         <span id="hbText" data-page-node-id="6SQbtYVyIXeD9TjoJtU4ui"> 下次刷新时间 --:--</span>
       </div>
-      <div class="foot-updated" id="footUpdated">数据更新于 --</div>
+      <!-- 2026-12-03 需求：这行更新时间改成按钮（外观、位置一字不动，只多一个手型光标）。
+           点一下进入「隐藏金额」模式：KPI 的今日业绩 / 业绩进度的实收 / 门店框的今日数据 /
+           水球里的实收 全部收起，水球只留居中的「目标」。再点无效，下一次 5 分钟心跳
+           或刷新页面自动回到完整显示（不写 localStorage、不加 URL 参数）。 -->
+      <button type="button" class="foot-updated" id="footUpdated">数据更新于 --</button>
 
       <!-- ═══════════ 「更多」明细弹窗（网电/市场卡右上角按钮触发） ═══════════ -->
       <div class="modal-mask" id="moreMask" hidden>
@@ -526,7 +530,7 @@
       </div>
     </div>
 
-        <script src="app/js/data.js?v=20261202-01"></script>
-    <script type="module" src="app/js/main.js?v=20261202-01"></script>
+        <script src="app/js/data.js?v=20261203-01"></script>
+    <script type="module" src="app/js/main.js?v=20261203-01"></script>
   </body>
 </html>

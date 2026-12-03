@@ -1750,6 +1750,26 @@
         letter-spacing: 2px;
         color: rgba(243, 236, 225, 0.42);
         white-space: nowrap;
+        /* 2026-12-03 需求：这一行由 <div> 改成 <button>（点一下隐藏金额）。
+           下面 9 行只做「把按钮还原成一段普通文字」，视觉与改动前逐像素一致：
+           去掉浏览器给 button 的灰底/边框/内边距/系统字体/居中，光标给手型。
+           不做 :hover / :active / :focus 的任何高亮 —— 需求明确不要高亮。 */
+        appearance: none;
+        -webkit-appearance: none;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        margin: 0;
+        padding: 0;
+        font-family: inherit;
+        font-weight: inherit;
+        line-height: inherit;
+        text-align: right;
+        cursor: pointer;
+      }
+      /* 键盘 Tab 落到这枚按钮上时也不描边（与「不要高亮」一致） */
+      .foot-updated:focus {
+        outline: none;
       }
 
       /* ══════════ ⑩ 数据心跳指示器（左下角） ══════════ */
@@ -1853,4 +1873,24 @@
       #stage .kpis .kpi-ring .ring-txt {
         font-variant-numeric: normal;
         font-feature-settings: normal;
+      }
+
+      /* ══════════ ⑭ 「隐藏金额」模式（2026-12-03 需求） ══════════ */
+      /* 入口：右下角「数据更新于 …」那枚按钮（.foot-updated，已改成 <button>）。
+         点一下给 body 挂 .hide-rev，只收这 4 处，其余版式一律不动：
+           ① KPI「今日数据」卡的第二格（今日业绩 8.80 万）→ 只剩「今日初诊 170 人」
+           ② 左栏「业绩进度」行内「实收 64.99 /」        → 只剩「目标 520.00」（+ 单体）
+           ③ 圆环周边 5 个门店框里的「今日数据」两行      → 店名 / 完成率 / 条形保留
+           ④ 中央水球里的「实收」                        → 文本由 main.js 的 setRevHidden 处理
+         用 display:none 而不是 visibility/opacity：门店框是 flex + 绝对定位，
+         align-items:center 会让剩下的内容自动垂直居中，框高自行收窄、框心不动。
+         状态不落盘、不进 URL；下一次 5 分钟心跳（applyModel）或刷新页面自动摘掉。 */
+      body.hide-rev .kpi-w1b .today-duo .td-item:nth-child(2) {
+        display: none;
+      }
+      body.hide-rev #rowsRev .sp-meta .sp-rev {
+        display: none;
+      }
+      body.hide-rev .hero-mod .store-label .today {
+        display: none;
       }
