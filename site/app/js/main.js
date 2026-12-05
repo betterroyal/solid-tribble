@@ -672,14 +672,19 @@
            左下 108→180 心 144（y 77.2%）。
          5 个 4° 缺口均匀落在 252/324/36/108/180，整圈严格均分、且关于横轴
          （过圆心的水平线）镜像对称 —— 右列 3 个框因此上下对称（8.7 / 51 / 93.3）。
-         mirror 模式：右侧顺时针涨、左侧逆时针涨。
+         2026-12-05 需求：原来左二是 mirror 模式（右侧顺时针涨、左侧逆时针涨），
+         5 段涨的方向不统一。改成和右侧完全一致：所有段都从「自己这条轨道的
+         逆时针端 = start+gap」起涨、顺时针方向增长，白点永远落在顺时针那一头。
+         于是左上的涨向 = 182 → 向右上方（9 点 → 10 点），左下的涨向 =
+         110 → 向右上方（7 点 → 8 点），与右侧三段同向、整圈读起来是一个
+         顺时针的流向。dir 只影响涨的方向，段位/缺口/标签都不动。
          ⚠ 段数必须与 HERO.length 一致（data.js 的 maxSegments 已同步改成 5）。 */
       const SEGMENTS = [
         { slot: "right-top", start: 252, dir: 1 },
         { slot: "right-mid", start: 324, dir: 1 },
         { slot: "right-bottom", start: 36, dir: 1 },
-        { slot: "left-top", start: 180, dir: -1 },
-        { slot: "left-bottom", start: 108, dir: -1 },
+        { slot: "left-top", start: 180, dir: 1 },
+        { slot: "left-bottom", start: 108, dir: 1 },
       ];
       const trackRange = (seg) => ({
         a0: seg.start + H.SEG_GAP,
