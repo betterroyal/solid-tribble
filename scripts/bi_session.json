@@ -1,7 +1,7 @@
 {
  "rsa_public_key": "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAhYyxWPQ41jZBUjeP5btbwdHYUEzboPvP+7c3PgQUR+1YvXeu0dX7DWqutLc5L1xZ0PYXhAoZGB9zsfKWme2JfYRYs1t2bvs6iF1G+uvDtsOFG8XXCICSC4LstfUmeIj4zxauUI+7QKL9Ptc79j72H627GmCf9eppnXplvUs0/oFKmYxylSCcONiPJ9i/8EKGqn8DV4UuBGb5QW7RFGsoz+k7WCGaXLvaasCU2yHD1SdeZ9LdhWnt0Ecm3C/AiaQOoWlB1rJkh+tezFAS8m51U3OLEu0wX2xWAe6WDpe+mOopHTtQAy1Dnso73zI2mT88N9DQJDFXLNy8sADsh+bZCYFSjIDLJalrbVl/PZSvb3FSAqT6oHObHh9QvdP1JuPJbb61Ldv0h+q/oodlbVwRl1DYF6AgeEs3j43Ao8Pgp6mgZmTg1fF1pcexL0HhB1BYw+JEKsf/cOf4X8G8TXTtcaSzXm74mj6BGLOMEt/kh/DPM1LyTOr6X46oozp0GrDlAgMBAAE=",
  "version": 2,
- "saved_at": 1796572571.6115437,
+ "saved_at": 1796584131.2239747,
  "pages": {
   "main": {
    "url": "https://bi.hmccloud.com/bi/viewer?proc=1&action=viewer&hback=true&db=__MY_DB__!2f!2026!5468!!5e74!!5e86!!2f!!6570!!636e!!96c6!!8868!!683c!.db",
@@ -89,32 +89,32 @@
    ]
   },
   "daily": {
-   "url": "https://bi.hmccloud.com/bi/viewer?proc=1&action=viewer&hback=true&db=__MY_DB__!2f!2026!5468!!5e74!!5e86!!2f!!6bcf!!65e5!!4e1a!!7ee9!.db&start_date=2026-08-15&end_date=2026-12-07",
+   "url": "https://bi.hmccloud.com/bi/viewer?proc=1&action=viewer&hback=true&db=__MY_DB__!2f!2026!5468!!5e74!!5e86!!2f!!6bcf!!65e5!!4e1a!!7ee9!.db&start_date=2026-08-15&end_date=2026-12-08",
    "items": [
     {
      "role": "preamble",
      "url": "https://bi.hmccloud.com/bi/viewer?isAjax=true&proc=1&platform=PC&deviceType=16&action=req&__level1__=viewer",
-     "body_b64": "eJxjtPz/m5GBKSXp/z8GzuLU4uLM/DzPFJAYS2axh+n/r05VKpV7Fl5gYOCIT8ssSg0Jjv//FwBKJhaW"
+     "body_b64": "eJxjtPz/m5GBKSXp/z8GzuLU4uLM/DzPFJAYS2axh+n/r05VKmcU3T8wMHDEp2UWpYYEx///CwBCcxYU"
     },
     {
      "role": "preamble",
      "url": "https://bi.hmccloud.com/bi/viewer?isAjax=true&proc=1&platform=PC&deviceType=16&action=req&__level1__=viewer",
-     "body_b64": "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"
+     "body_b64": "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"
     },
     {
      "role": "preamble",
      "url": "https://bi.hmccloud.com/bi/viewer?isAjax=true&proc=1&platform=PC&deviceType=16&action=req&__level1__=viewer",
-     "body_b64": "eJw1j8FKw0AURV9KsLWg9A/cuBUmsQ26LURaSG2pAd2FMZk0D0ImTMbW+BMuC+5duOpWUNCPkbpxqSAUHSdVd+dyeedxzTf1DqZ1aBOoxbOK24RUnGg2CNRjlH6ZM7UyoKH5FCOZqE8AaEEzYlMMWT+LeVXXsej5A6+zbg3YiIuQpuw/hb9pBbCJxVFa8ikT606bcqFFbNalosdwkkj1DdsZz0YJz5hHS34h/yzNHC9ZOqYSeWXawknGBfM5T8+p0FetwD0bDcd+4HruwD32Az0CoJFzIWnaj3TaWS6ul/Pbl/ub14c7m9iOZROH7JODNtmziOVADaNqjKnHdNRH92q3fHx61o4gRv3pJFBfP5Z4csg="
+     "body_b64": "eJxjefP/CwOLoaWRAQNTWjmIbWJgAGJnANmMBgzsaZklIZUFqf9/MzJwANnhmSklGf9/MDAwCDBwpaSWZSaneual5YOk2TOLPUJ8fUzBsowMbGnFyYk5qTBeMoT3m4GBM7PYLacyvyy1CCwHNKmgCGhQarlTYpFHamZ6Rsn/fwx8efl5ARn5eak+iZX5pSVQU7gKMitSc4ISSzLzQSbxZqbn5RelhuTn5yQlFgF1CcS7RgT4B4XEu/q4+rr6hcQDPcHAwFGQX1SSmOOZAuTJP1vf/2z60ic7Zj3fvdLIwMjM0MjA3MDYwMLYVNfQwNKCgSkzBeQZFqBnTP9/dapSOaN4VABoRnxaJtCm4Pj/fwGLR3Hl"
     },
     {
      "role": "preamble",
      "url": "https://bi.hmccloud.com/bi/viewer?isAjax=true&proc=1&platform=PC&deviceType=16&action=req&__level1__=viewer",
-     "body_b64": "eJxjFfj/hYErOSM1Odu1IrO4hIG3uDSpOLkoMyk1pLIgFSjJwMBRkF9UkpjjmfL/NyMDe2axR4ivjylQRv7Z+v5n05c+2THr+e6VRgZGZoZGBmYGxgYWJga6hgaGZgxMmWAtLEAtpv+/OlWpVO45cABoXnxaZlFqSHD8/78AbE0yYA=="
+     "body_b64": "eJxjFfj/hYErOSM1Odu1IrO4hIG3uDSpOLkoMyk1pLIgFSjJwMBRkF9UkpjjmfL/NyMDe2axR4ivjylQRv7Z+v5n05c+2THr+e6VRgZGZoZGBuYGxgYWxqa6hgaWFgxMmWAtLEAtpv+/OlWpnFE8egFoXnxaZlFqSHD8/78Aa40yPA=="
     },
     {
      "role": "data",
      "url": "https://bi.hmccloud.com/bi/viewer?isAjax=true&proc=1&platform=PC&deviceType=16&action=req&__level1__=viewer",
-     "body_b64": "eJxjtP//hYH96ex9LxauMGdgyUvMTf3/g4GBgZ2BNSMzr6QYyuEsLUpPzUvOTC3+/xvIL0pNK0otzgBJOn9kYC3Jz07NA0lwJicmZ6SmeOYVA01lYOAoyC8qSczxTPn/m5GBPbPYI8TXxxQoI/9sff+z6Uuf7Jj1fPdKIwMjM0MjAzMDYwMLEwNdQwNDMwamTLAWFqAW0/9fnapUKveafQCaF5+WWZQaEhz//y8AQkxIuQ==",
+     "body_b64": "eJxjtP//hYH96ex9LxauMGdgyUvMTf3/g4GBgZ2BNSMzr6QYyuEsLUpPzUvOTC3+/xvIL0pNK0otzgBJZrQxsJbkZ6fmgSQ4kxOTM1JTPPOKgaYyMHAU5BeVJOZ4pvz/zcjAnlnsEeLrYwqUkX+2vv/Z9KVPdsx6vnulkYGRmaGRgbmBsYGFsamuoYGlBQNTJlgLC1CL6f+vTlUqZ5QcDwDNi0/LLEoNCY7//xcAHkdIFQ==",
      "name": "门店每日数据"
     }
    ]
