@@ -574,6 +574,12 @@
                       weekCell = `<td class="wk" rowspan="${rowCount}"><span class="wk-i">${w.week}</span></td>`;
                       weekCellDone = true;
                     }
+                    /* 激励项目合并整块（2026-12-07 用户要求）：15 行只写一次项目名，
+                       rowspan 到块尾，表格看着齐；span 同样吸顶，滚下去还知道在看哪一项。 */
+                    const itemCell =
+                      i === 0
+                        ? `<td class="item" rowspan="${list.length}"><span class="it-i">${b.label}</span></td>`
+                        : "";
                     const rankCell = r
                       ? `<td class="rk${r.rank === 1 ? " top" : ""}">${r.rank}</td>`
                       : `<td class="rk"></td>`;
@@ -581,7 +587,7 @@
                     const valCell = r
                       ? `<td class="num">${incValue(r.value, b.kind)}</td>`
                       : `<td class="num"></td>`;
-                    return `<tr class="inc-r inc-${b.key || "x"}${i === 0 ? " blk" : ""}">${weekCell}<td class="item">${b.label}</td>${rankCell}${whoCell}${valCell}</tr>`;
+                    return `<tr class="inc-r inc-${b.key || "x"}${i === 0 ? " blk" : ""}">${weekCell}${itemCell}${rankCell}${whoCell}${valCell}</tr>`;
                   })
                   .join("");
               })

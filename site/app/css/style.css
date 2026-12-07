@@ -572,6 +572,14 @@
            被 .more-table td:first-child 的 600 加粗命中，于是第 1 行 400、第 2 行 600，
            同色也看着不一样。这里统一 600，与「激励对象」列一致。 */
         font-weight: 600;
+        /* 2026-12-07：项目格改为整块 rowspan 合并，顶对齐让项目名贴着块首行，
+           内部 span 吸顶（与周次同一套写法），滚到第 10 行也还看得见是哪个项目。 */
+        vertical-align: top;
+      }
+      .inc-table td.item > .it-i {
+        position: sticky;
+        top: 32px; /* 让开 sticky 表头，同周次格 */
+        display: block;
       }
       .inc-table td.who {
         color: var(--gold-num);
@@ -649,6 +657,16 @@
         width: 1200px; /* 右表列宽收窄两次后的总宽：左栏 660 + 18 + 右栏 486 + 内边距 36 */
         max-height: 920px;
       }
+      /* 2026-12-07 用户反馈：弹窗右侧出现一条默认样式的白色粗滚动条。
+         根因不是 .inc-scroll，而是外层 .modal-body（overflow:auto）被 30+ 行的右表
+         顶高了：弹窗 920 − 标题栏 ~56 − body 上下 padding 24 = 840px 可用，
+         而右栏 = 小标题 54 + 滚动区 810 = 864 > 840，body 就自己滚了起来，
+         冒出的正是浏览器默认滚动条（我们只给 .inc-scroll 换过皮）。
+         改法：右栏滚动区收到 760（总高 814 < 840），再让 inc 弹窗的 body 不滚 ——
+         内容永远只在自己的小滚动区里滚，弹窗边缘不会再出现第二条滚动条。 */
+      .modal-box.inc-box .modal-body {
+        overflow: hidden;
+      }
       /* 市场明细弹窗（2026-11-30 需求）：BI「市场各小组数据」新增「初诊目标 /
          初诊完成率」后这张表变成 11 列（所属部门 + 10 个数字列，含「再消费业绩(一年内)」
          这种长表头），按默认 960px 会被 nowrap 顶出横向滚动条。加宽到 1180px，
@@ -686,18 +704,20 @@
         inset: var(--inc-hd) 0 0 0;
         overflow: auto;
       }
-      /* 右栏：普通流，决定弹窗高度；周数多到超过 810px 时才自己滚 */
+      /* 右栏：普通流，决定弹窗高度；周数多到超过 760px 时才自己滚
+         （2026-12-07：810 → 760，配合 .inc-box .modal-body 不滚，见上方注释） */
       .inc-col-r > .inc-scroll {
-        max-height: 810px;
+        max-height: 760px;
         overflow: auto;
       }
-      /* 细金色滚动条（默认的白色粗条压在暗红底上太扎眼） */
+      /* 细金色滚动条（默认的白色粗条压在暗红底上太扎眼）。
+         2026-12-07 用户要求「去掉白色滚动条」：轨道直接透明，只剩一条 6px 的金色细线，
+         视觉上不再像一根白棒子；滚轮/触控板照常滚动。 */
       .inc-scroll::-webkit-scrollbar {
-        width: 8px;
+        width: 6px;
       }
       .inc-scroll::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 4px;
+        background: transparent;
       }
       .inc-scroll::-webkit-scrollbar-thumb {
         background: rgba(212, 175, 55, 0.45);

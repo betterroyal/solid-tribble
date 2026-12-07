@@ -224,7 +224,7 @@
       });
     });
     /* 每周 → 按 INCENTIVE_ITEMS 的固定顺序排好的指标块；块内铺开当周全部人员/门店，
-       按「排名」升序（2026-12-07 用户需求：不再每周只留第 1 名）。 */
+       名次按数值从第一名往下编 1..N（2026-12-07 用户需求：不再每周只留第 1 名）。 */
     const weeks = [...byWeek.entries()]
       .map(([key, w]) => ({
         key,
@@ -237,17 +237,16 @@
              避免一周几十行 0.00 把真实成绩淹掉（沿用 2026-11-30 的口径） */
           if (!all.some((x) => Number(x.value) > 0))
             return { key: it.key, label: it.label, kind: it.kind, rows: [] };
-          all.sort((a, b) => a.rank - b.rank || b.value - a.value);
+          /* 2026-12-07：名次改成「按数值从高到低自己编 1..N」，不再直接用 BI 的
+             …_排名 列 —— 实测进行中的那一周 BI 会把 0 业绩的人并列到名次 3、把没数据
+             的人留空，直接照用会出现「1,2,1,2,3,3…」这种跳号。BI 的名次只留作并列时的
+             次要排序键（同为 0 的人按 BI 的先后），保证名次始终是干净的第一名往下排。 */
+          all.sort((a, b) => b.value - a.value || a.rank - b.rank);
           return {
             key: it.key,
             label: it.label,
             kind: it.kind,
-            rows: all.map((x, idx) => ({
-              /* BI 的名次列有就照用（并列名次不会错位），没有才按值编 1..N */
-              rank: x.rank > 0 ? Math.round(x.rank) : idx + 1,
-              who: x.who,
-              value: x.value,
-            })),
+            rows: all.map((x, idx) => ({ rank: idx + 1, who: x.who, value: x.value })),
           };
         }),
       }))
