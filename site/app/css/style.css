@@ -625,10 +625,12 @@
       }
       /* 每周第 3 段「机构周业绩」原先整行压暗（2026-10-27），2026-12-07 起改由名次决定
          明暗，所以这条不再需要 —— 保留注释说明避免以后误加回来。 */
-      /* 前两段（完成率 / 单体）的「激励项目」保持金色：项目名是整块 rowspan 合并的
-         一格，落在块首行（永远是名次 1），用金色才和「激励对象」成对读。 */
+      /* 三个段名（激励项目）统一金色（2026-12-07 第三次需求：机构周业绩原先走
+         .inc-table td.item 的 --text-sub 白灰，与上面两段不一致，用户要改成同一金色）；
+         项目名是整块 rowspan 合并的一格、落在块首行，用金色才和「激励对象」成对读。 */
       .inc-table tbody tr.inc-consult td.item,
-      .inc-table tbody tr.inc-ticket td.item {
+      .inc-table tbody tr.inc-ticket td.item,
+      .inc-table tbody tr.inc-store td.item {
         color: var(--gold-num);
       }
       /* 每周激励榜的列宽（2026-10-27 两次「列宽缩窄」；2026-12-07 加「排名」列后重排）：

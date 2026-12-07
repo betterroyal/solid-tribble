@@ -288,6 +288,20 @@
       return !n || !(maxWeek > 0) || n <= maxWeek;
     };
     const shownWeeks = weeks.filter(started);
+    /* ── 当前周只留有数的人（2026-12-07 第三次需求）────────────────────────
+       进行中的那一周刚开头，多数人 BI 给的还是 0，铺 15 行 0.00% 会把真实成绩淹掉。
+       只对「最新的一周」生效（排序后 shownWeeks[0]，也就是包含今天的那周，因为
+       上面 started 已经把没开始的周裁掉了）：各指标块把数值为 0 的行折叠掉，
+       只留有数的人/门店，名次重新编 1..N（保持连续，不跳号）。
+       历史周不动 —— 成绩已定，排名要看完整。
+       ⚠ 整块全 0 的情况在构造 blocks 时已收成占位行（rows: []），这里过滤后若空了
+       就沿用占位，不会出现「块被整个吃掉」的半截表格。 */
+    if (shownWeeks.length) {
+      shownWeeks[0].blocks.forEach((b) => {
+        const keep = (b.rows || []).filter((x) => Number(x.value) > 0);
+        if (keep.length) b.rows = keep.map((x, i) => ({ ...x, rank: i + 1 }));
+      });
+    }
     return {
       weeks: shownWeeks.map((w) => ({ week: w.week, date: w.date, blocks: w.blocks })),
       empty: !shownWeeks.some((w) => w.blocks.some((b) => b.rows.length)),
