@@ -152,6 +152,22 @@
      opts.today（UTC 毫秒）：今天；opts.maxWeek：当前活动第几周。
      两个都用于裁掉「还没开始的周」，见下方 shownWeeks。 */
   function buildIncentive(ranks, opts) {
+    /* 周序号解析（2026-12-07 第二次需求）：BI「行号」列给的是中文数字（第一周/第二周/
+       第三周），只按 /\d+/ 抓数字会全部解析成 0，周次排序就退化。中英文数字都认：
+         「第3周」「第 3 周」→ 3；「第三周」→ 3；「第十二周」→ 12；解析不出返回 0。 */
+    const CN_DIGIT = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    const weekNo = (w) => {
+      const t = String((w && w.week) || w || "");
+      const d = /(\d+)/.exec(t);
+      if (d) return +d[1];
+      const c = /第\s*([一二三四五六七八九十]+)\s*周/.exec(t);
+      if (!c) return 0;
+      const s = c[1];
+      if (s === "十") return 10;
+      const m = /^([一二三四五六七八九])?十([一二三四五六七八九])?$/.exec(s);
+      if (m) return (m[1] ? CN_DIGIT[m[1]] : 1) * 10 + (m[2] ? CN_DIGIT[m[2]] : 0);
+      return CN_DIGIT[s] || 0;
+    };
     const colOf = (raw, res, exclude) => {
       const cols = (raw && raw.columns) || [];
       for (const re of res) {
@@ -250,10 +266,10 @@
           };
         }),
       }))
+      /* 周次降序（2026-12-07 第二次需求）：最新的一周排最上面，
+         即「第三周 → 第二周 → 第一周」。没有日期的周（order=0）沉到最后。 */
       .sort((a, b) => {
-        const na = +(/(\d+)/.exec(a.week) || [])[1] || 0;
-        const nb = +(/(\d+)/.exec(b.week) || [])[1] || 0;
-        return a.order - b.order || na - nb;
+        return b.order - a.order || weekNo(b.week) - weekNo(a.week);
       });
     /* ── 只保留「已经开始」的周（2026-11-30 用户需求）──────────────────────
        BI 三张周排名表会把活动全部周（当前 6 周）都返回，未来周的值全是 0，
@@ -266,7 +282,6 @@
        周次解析不出数字的（BI 改了文案）一律保留，宁可多显示也不误删。 */
     const todayUTC = opts && opts.today;
     const maxWeek = opts && opts.maxWeek;
-    const weekNo = (w) => +((/(\d+)/.exec(w.week) || [])[1]);
     const started = (w) => {
       if (w.order && todayUTC) return w.order <= todayUTC;
       const n = weekNo(w);

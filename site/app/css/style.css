@@ -607,19 +607,28 @@
       .inc-table tbody tr.blk td {
         border-top-color: rgba(212, 175, 55, 0.55);
       }
-      /* 每周激励榜的行级配色（2026-10-27 需求）：
-         ① 每周第 3 行「机构周业绩」整行压成「第二名」那档淡粉白（--text-sub）；
-         ② 前两行（健康顾问完成率 / 健康顾问单体）的「激励项目」恢复改前的
-           var(--text-main)，好让这两项从机构行里跳出来。
-         行类名由 main.js 按指标 key 输出（inc-consult / inc-ticket / inc-store），
-         用 tbody tr.X td 这种 2 类 + 3 标签的写法压过 .inc-table td.who / td.num。 */
-      .inc-table tbody tr.inc-store td {
+      /* 每周激励榜的行级配色（2026-10-27 需求；2026-12-07 第二次调整）：
+         改为与左栏「每日业绩完成率」完全同一套 ——
+           名次 1 的整行金色（项目名 / 排名 / 激励对象 / 详细数据全亮）；
+           名次 2 以后整行压成「第 2 名」那档白灰 --text-sub（rgba(243,236,225,.72)）。
+         参考左栏的写法 .more-table.dt-table tbody tr:not(.dt-r1) td，这里同理用
+         tbody tr:not(.r1) td（2 类 + 3 标签）压过下面这些单格规则
+         （.inc-table td.who / td.num / td.rk 都是 2 类 + 1 标签）。
+         行类名 r{名次} 由 main.js 按 data.js 编好的名次输出。 */
+      .inc-table tbody tr:not(.r1) td {
         color: var(--text-sub);
       }
+      /* 名次 1 那行：金色（排名格不动，继续走下面的 td.rk.top 亮一档 #ffe6a3） */
+      .inc-table tbody tr.r1 td.who,
+      .inc-table tbody tr.r1 td.num {
+        color: var(--gold-num);
+      }
+      /* 每周第 3 段「机构周业绩」原先整行压暗（2026-10-27），2026-12-07 起改由名次决定
+         明暗，所以这条不再需要 —— 保留注释说明避免以后误加回来。 */
+      /* 前两段（完成率 / 单体）的「激励项目」保持金色：项目名是整块 rowspan 合并的
+         一格，落在块首行（永远是名次 1），用金色才和「激励对象」成对读。 */
       .inc-table tbody tr.inc-consult td.item,
       .inc-table tbody tr.inc-ticket td.item {
-        /* 2026-10-27 用户再次调整：前两行的「激励项目」不要米白，直接跟右边
-           「激励对象」同一个金色 var(--gold-num) #f5d67b，让"项目—对象"成对读。 */
         color: var(--gold-num);
       }
       /* 每周激励榜的列宽（2026-10-27 两次「列宽缩窄」；2026-12-07 加「排名」列后重排）：

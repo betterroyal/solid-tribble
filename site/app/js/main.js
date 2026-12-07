@@ -587,7 +587,13 @@
                     const valCell = r
                       ? `<td class="num">${incValue(r.value, b.kind)}</td>`
                       : `<td class="num"></td>`;
-                    return `<tr class="inc-r inc-${b.key || "x"}${i === 0 ? " blk" : ""}">${weekCell}${itemCell}${rankCell}${whoCell}${valCell}</tr>`;
+                    /* 行类名 r{名次}（2026-12-07 第二次需求）：与左栏「每日业绩完成率」
+                       同一套配色 —— 名次 1 的整行金色，2 名以后整行压成白灰（--text-sub）。
+                       CSS 用 tbody tr:not(.r1) td 覆盖各单格颜色，见 style.css。 */
+                    const rowCls = `inc-r inc-${b.key || "x"}${i === 0 ? " blk" : ""}${
+                      r ? ` r${r.rank}` : ""
+                    }`;
+                    return `<tr class="${rowCls}">${weekCell}${itemCell}${rankCell}${whoCell}${valCell}</tr>`;
                   })
                   .join("");
               })
