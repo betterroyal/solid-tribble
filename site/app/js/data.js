@@ -132,17 +132,23 @@
   /* 激励榜单的三类奖项：key = ranks 里的表键；label = 弹窗里显示的项目名；
      kind 决定值的格式化（pct 百分比 / money 元）。
      顺序即弹窗里的行序（用户给的原型就是这个顺序）。 */
-  /* 三张周排名表各自的「项目名」。
-     2026-10-27 用户要求：表里不再带「第一名」后缀（三行的关键词已经能区分），
-     所以 label 直接就是项目名，去掉尾缀。 */
+  /* 周排名表各自的「项目名」（顺序即弹窗里的分块顺序）。
+     2026-10-27 用户要求：表里不再带「第一名」后缀（项目名本身已经能区分），
+     所以 label 直接就是项目名，去掉尾缀。
+     2026-12-07：BI 把「咨询数据-完成率排名(周)」改成按周返回全部咨询、并把
+     「平均单体」并进同一张表（原来单开「咨询数据-平均单体排名(周)」），
+     因此加 src 指定原始表 —— consult / ticket 都读同一张咨询表；
+     rankRe 指名次列（BI 直接给「业绩完成率_排名」「平均单体_排名」），
+     取不到才退回按值排序编号。 */
   const INCENTIVE_ITEMS = [
-    { key: "consult", label: "健康顾问完成率", nameRe: /咨询人员|咨询|姓名/, valRe: /完成率/, kind: "pct" },
-    { key: "ticket", label: "健康顾问单体", nameRe: /咨询人员|咨询|姓名/, valRe: /平均单体/, kind: "money" },
-    { key: "store", label: "机构周业绩", nameRe: /门店/, valRe: /完成率/, kind: "pct" },
+    { key: "consult", label: "健康顾问完成率", src: "consult", nameRe: /咨询人员|咨询|姓名/, valRe: /完成率/, rankRe: /完成率.*(排名|名次)/, kind: "pct" },
+    { key: "ticket", label: "健康顾问单体", src: "consult", fallback: "ticket", nameRe: /咨询人员|咨询|姓名/, valRe: /平均单体/, rankRe: /平均单体.*(排名|名次)/, kind: "money" },
+    { key: "store", label: "机构周业绩", src: "store", nameRe: /门店/, valRe: /完成率/, rankRe: /(排名|名次)/, kind: "pct" },
   ];
 
-  /* 三张周排名表 → { weeks:[{week,date,count}], rows:[{week,label,who,value,kind}], empty }
+  /* 周排名表 → { weeks:[{week,date,blocks:[{key,label,kind,rows:[{rank,who,value}]}]}], empty }
      按周合并；周的排序优先用「年周_时间」，没有日期就按周序号。
+     2026-12-07 起 blocks 里铺开当周全部人员/门店（原来每周只留第 1 名）。
      opts.today（UTC 毫秒）：今天；opts.maxWeek：当前活动第几周。
      两个都用于裁掉「还没开始的周」，见下方 shownWeeks。 */
   function buildIncentive(ranks, opts) {
@@ -158,7 +164,14 @@
     };
     const byWeek = new Map();
     INCENTIVE_ITEMS.forEach((item) => {
-      const raw = ranks[item.key];
+      /* 2026-12-07 过渡兜底：BI 已把「平均单体」并进咨询完成率表，但抓数还没跟上时
+         （旧 JSON 里没有这一列）先退回旧的「咨询数据-平均单体排名(周)」，
+         下一次抓取带回新列后自动不再读它，前端不用再改。 */
+      const hasVal = (x) =>
+        !!x && !!(x.rows || []).length && !!colOf(x, [item.valRe], /排名|名次/);
+      const raw = hasVal(ranks[item.src])
+        ? ranks[item.src]
+        : ranks[item.fallback] || ranks[item.src];
       if (!raw || !(raw.rows || []).length) return;
       /* ⚠ 周列不能简单用 /周/ 找：门店表的列是 [行号, 年周_时间, 门店, 业绩完成率]，
          /周/ 会先命中「年周_时间」，把日期当成周次，结果每周都被拆成单独一"周"。
@@ -170,6 +183,9 @@
       /* ⚠ 排除「业绩完成率_排名」「平均单体_排名」这类名次列（实测 BI 会多给一列排名，
          值恒为 1.0）—— 不排除的话 /完成率/ 会先命中排名列，整榜数字全变 100%。 */
       const valCol = colOf(raw, [item.valRe], /排名|名次/);
+      /* 名次列（2026-12-07）：BI 现在每张周排名表都直接给「…_排名」，
+         用它比前端按值重排更贴合报表（并列名次也一致）；取不到才按值排序编号。 */
+      const rankCol = colOf(raw, [item.rankRe]);
       if (!nameCol || !valCol) return;
       /* 完成率口径：这几张周排名表 BI 给的都是 0~1 的小数（1.663 = 166.3%）。
          按整列最大值判断 —— 全列都 ≤10 一定是小数口径（百分数口径会出现 100+ 的值），
@@ -191,22 +207,50 @@
             week: wRaw || `第${i + 1}周`,
             date: dateStr,
             order,
-            items: [],
+            blocks: new Map(), // item.key → { key, label, kind, byWho }
           });
-        byWeek.get(wKey).items.push({
-          /* key 一并带出（2026-10-27）：弹窗要按「机构周业绩」整行单独上色，
-             用 key 比拿中文 label 比对稳（label 以后改文案也不会失效） */
-          key: item.key,
-          label: item.label,
-          who,
-          value: num(r[valCol]) * pctK,
-          kind: item.kind,
-        });
+        const wb = byWeek.get(wKey);
+        let blk = wb.blocks.get(item.key);
+        if (!blk)
+          wb.blocks.set(
+            item.key,
+            (blk = { key: item.key, label: item.label, kind: item.kind, byWho: new Map() }),
+          );
+        const value = num(r[valCol]) * pctK;
+        const prev = blk.byWho.get(who);
+        /* 同一周同一个人出现两行（BI 偶发重复）时只留成绩好的那行 */
+        if (!prev || value > prev.value)
+          blk.byWho.set(who, { who, value, rank: rankCol ? num(r[rankCol]) : 0 });
       });
     });
-    /* 周升序；没有日期的周排在最后（order=0），再用周序号兜底 */
+    /* 每周 → 按 INCENTIVE_ITEMS 的固定顺序排好的指标块；块内铺开当周全部人员/门店，
+       按「排名」升序（2026-12-07 用户需求：不再每周只留第 1 名）。 */
     const weeks = [...byWeek.entries()]
-      .map(([key, w]) => ({ key, ...w }))
+      .map(([key, w]) => ({
+        key,
+        week: w.week,
+        date: w.date,
+        order: w.order,
+        blocks: INCENTIVE_ITEMS.filter((it) => w.blocks.has(it.key)).map((it) => {
+          const all = [...w.blocks.get(it.key).byWho.values()];
+          /* 整块都是 0（这周还没开始 / BI 还没结算）→ 不出人，只留一个占位行，
+             避免一周几十行 0.00 把真实成绩淹掉（沿用 2026-11-30 的口径） */
+          if (!all.some((x) => Number(x.value) > 0))
+            return { key: it.key, label: it.label, kind: it.kind, rows: [] };
+          all.sort((a, b) => a.rank - b.rank || b.value - a.value);
+          return {
+            key: it.key,
+            label: it.label,
+            kind: it.kind,
+            rows: all.map((x, idx) => ({
+              /* BI 的名次列有就照用（并列名次不会错位），没有才按值编 1..N */
+              rank: x.rank > 0 ? Math.round(x.rank) : idx + 1,
+              who: x.who,
+              value: x.value,
+            })),
+          };
+        }),
+      }))
       .sort((a, b) => {
         const na = +(/(\d+)/.exec(a.week) || [])[1] || 0;
         const nb = +(/(\d+)/.exec(b.week) || [])[1] || 0;
@@ -230,17 +274,9 @@
       return !n || !(maxWeek > 0) || n <= maxWeek;
     };
     const shownWeeks = weeks.filter(started);
-    const rank = (label) => INCENTIVE_ITEMS.findIndex((x) => x.label === label);
-    const rows = [];
-    shownWeeks.forEach((w) => {
-      w.items.sort((a, b) => rank(a.label) - rank(b.label));
-      w.items.forEach((it) => rows.push({ week: w.week, ...it }));
-      w.count = w.items.length;
-    });
     return {
-      weeks: shownWeeks.map((w) => ({ week: w.week, date: w.date, count: w.count })),
-      rows,
-      empty: !rows.length,
+      weeks: shownWeeks.map((w) => ({ week: w.week, date: w.date, blocks: w.blocks })),
+      empty: !shownWeeks.some((w) => w.blocks.some((b) => b.rows.length)),
     };
   }
 
@@ -647,15 +683,15 @@
       doctors: rankAll(doctorsRaw.rows, "医生", "医生业绩"),
     };
 
-    /* ── 激励排名（2026-10-26 新增）────────────────────────────────────────
-       BI 新加了三张「周排名」表，每张一周一行、只放当周第一名：
-         门店数据-完成率排名(周)   → 门店 + 业绩完成率
-         咨询数据-完成率排名(周)   → 咨询人员 + 业绩完成率
-         咨询数据-平均单体排名(周) → 咨询人员 + 平均单体
-       这里按「周」把三张表并成一张激励榜，周内顺序固定为
-         健康顾问完成率 / 健康顾问单体 / 机构周业绩（2026-10-27 起不再带「第一名」后缀）。
-       三张表都是可选表（scripts/fetch_data.py 的 OPTIONAL_TABLES）：缺任一张或整张为空
-       都不报错，只是对应那一行不出现；全缺时弹窗显示「暂无数据」。
+    /* ── 激励排名（2026-10-26 新增；2026-12-07 改成「每周全量 + 排名」）─────
+       BI 的周排名表：
+         门店数据-完成率排名(周)   → 门店 + 业绩完成率（每周全部门店）
+         咨询数据-完成率排名(周)   → 咨询人员 + 业绩完成率 + 平均单体（每周全部咨询）
+       2026-12-07 用户改了 BI 的数据集表格：两张表都按周返回全部行、并多了「…_排名」列。
+       所以现在每周铺开当周全部人员/门店（原来只留第 1 名），块内按排名升序，
+       周内分块顺序固定为 健康顾问完成率 / 健康顾问单体 / 机构周业绩。
+       两张表都是可选表（scripts/fetch_data.py 的 OPTIONAL_TABLES）：缺任一张或整张为空
+       都不报错，只是对应那块不出现；全缺时弹窗显示「暂无数据」。
        列名一律按关键字找（年周/周/行号、门店/咨询人员、完成率/平均单体），
        BI 端微调列名不会把这张表弄断。 */
     /* 第 2 个参数：今天（UTC 毫秒，用于按周起始日裁掉还没开始的周）

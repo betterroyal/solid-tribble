@@ -530,44 +530,66 @@
         ),
       );
       /* ── 「激励排名」弹窗（2026-10-26 需求）──
-         数据是 BI 三张周排名表并出来的（data.js 的 buildIncentive），
-         一张表按周分组、周内固定三行：健康顾问完成率 / 健康顾问单体 / 机构周业绩。
+         数据是 BI 周排名表并出来的（data.js 的 buildIncentive），
+         一张表按周分组、周内固定三段：健康顾问完成率 / 健康顾问单体 / 机构周业绩，
+         每段铺开当周全部门店/人员并带名次（2026-12-07 起）。
          周次列用 rowspan 合并，与原型一致。 */
       /* 值的格式化：pct 在 data.js 里已经统一成百分数（小数口径 ×100），这里只补符号；
          money 是元，走全局的两位小数格式。 */
       const incValue = (v, kind) =>
         kind === "money" ? fmtY(v) : `${Number(v).toFixed(2)}%`;
-      /* 右栏：每周激励榜（BI 三张周排名表并出来的，见 data.js 的 buildIncentive） */
+      /* 右栏：每周激励榜（BI 周排名表并出来的，见 data.js 的 buildIncentive）
+         2026-12-07 用户需求：不再「每周每项只留第 1 名」——
+         健康顾问完成率 / 健康顾问单体把当周全部咨询（15 人）按「排名」1..15 铺开，
+         机构周业绩把全部门店铺开，并加一列「排名」；行多了右栏自己出滚动条
+         （.inc-col-r > .inc-scroll 的 max-height，表头 position:sticky 一直贴顶）。
+         周次仍只到「已经开始」的周（data.js 的 started 过滤，没动）。 */
       const incentiveWeeklyHTML = () => {
         const inc = (MODEL && MODEL.incentive) || {};
-        const rows = inc.rows || [];
-        if (!rows.length)
-          return `<p class="more-empty">暂无数据 —— BI 的三张周排名表还没取到（门店数据-完成率排名 / 咨询数据-完成率排名 / 咨询数据-平均单体排名），等下一次数据刷新后再看。</p>`;
-        const counts = {};
-        rows.forEach((r) => (counts[r.week] = (counts[r.week] || 0) + 1));
-        const shown = {};
-        const body = rows
-          .map((r) => {
-            const first = !shown[r.week];
-            shown[r.week] = true;
-            const weekCell = first
-              ? `<td class="wk" rowspan="${counts[r.week]}">${r.week}</td>`
-              : "";
-            /* 行类名带指标 key（consult / ticket / store），CSS 据此给「机构周业绩」
-               整行压暗、给前两行的「激励项目」留亮色（2026-10-27 需求） */
-            /* 2026-11-30 需求：详细数据还是 0（活动没开始 / 当天没结算）时，
-               只留「周次 + 激励项目」，「激励对象」「详细数据」两格留空 ——
-               避免把 0.00 / 0.00% 当成真实成绩看，有数了自动恢复显示。 */
-            const hasVal = Number(r.value) > 0;
-            return `<tr class="inc-r inc-${r.key || "x"}">${weekCell}<td class="item">${r.label}</td>${
-              hasVal
-                ? `<td class="who">${r.who}</td><td class="num">${incValue(r.value, r.kind)}</td>`
-                : `<td class="who"></td><td class="num"></td>`
-            }</tr>`;
+        const weeks = inc.weeks || [];
+        if (!weeks.length)
+          return `<p class="more-empty">暂无数据 —— BI 的周排名表还没取到（门店数据-完成率排名 / 咨询数据-完成率排名），等下一次数据刷新后再看。</p>`;
+        const body = weeks
+          .map((w) => {
+            const blocks = (w.blocks || []).filter((b) => b && b.label);
+            /* 周次格的 rowspan 必须等于本周实际渲染的行数：块里没人（整周全 0）
+               也占 1 个占位行，与下面的渲染一一对应，否则合并会错位。 */
+            const rowCount = blocks.reduce(
+              (n, b) => n + Math.max(1, (b.rows || []).length),
+              0,
+            );
+            let weekCellDone = false;
+            return blocks
+              .map((b) => {
+                const list = (b.rows || []).length ? b.rows : [null];
+                /* 行类名带指标 key（consult / ticket / store），CSS 据此给「机构周业绩」
+                   整行压暗、给前两行的「激励项目」留亮色（2026-10-27 需求）；
+                   blk 标记每个指标块的首行（CSS 加一条亮分隔线，15 行铺开才看出换项目）。 */
+                return list
+                  .map((r, i) => {
+                    let weekCell = "";
+                    if (!weekCellDone) {
+                      /* 周次格里再包一层 span：一周现在 30+ 行，往下滚动时这个
+                         span 用 position:sticky 贴住表头，始终知道在看第几周。 */
+                      weekCell = `<td class="wk" rowspan="${rowCount}"><span class="wk-i">${w.week}</span></td>`;
+                      weekCellDone = true;
+                    }
+                    const rankCell = r
+                      ? `<td class="rk${r.rank === 1 ? " top" : ""}">${r.rank}</td>`
+                      : `<td class="rk"></td>`;
+                    const whoCell = r ? `<td class="who">${r.who}</td>` : `<td class="who"></td>`;
+                    const valCell = r
+                      ? `<td class="num">${incValue(r.value, b.kind)}</td>`
+                      : `<td class="num"></td>`;
+                    return `<tr class="inc-r inc-${b.key || "x"}${i === 0 ? " blk" : ""}">${weekCell}<td class="item">${b.label}</td>${rankCell}${whoCell}${valCell}</tr>`;
+                  })
+                  .join("");
+              })
+              .join("");
           })
           .join("");
         return `<table class="more-table inc-table">
-          <thead><tr><th>周次</th><th>激励项目</th><th>激励对象</th><th>详细数据</th></tr></thead>
+          <thead><tr><th>周次</th><th>激励项目</th><th>排名</th><th>激励对象</th><th>详细数据</th></tr></thead>
           <tbody>${body}</tbody></table>`;
       };
       /* 左栏：每日业绩完成率榜（2026-10-27 需求；2026-12-02 改为全部门店）
