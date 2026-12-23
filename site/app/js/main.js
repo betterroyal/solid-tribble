@@ -423,7 +423,7 @@
         return HEAD_RENAME[base] || base;
       };
       const isRateCol = (c) => /完成率/.test(c);
-      const fmtRate = (v, col) => {
+      const fmtRate = (v, col, key) => {
         if (v === "" || v == null) return "—";
         const n = +v;
         if (isNaN(n)) return String(v);
@@ -431,8 +431,14 @@
            和门店/市场表同口径。原来统一用「≤1 才 ×100」判断，一旦某组超额
            （1.161 = 116.1%）就会被当成百分数显示成 1.16%。这列已知是小数口径，
            改成「≤10 一律 ×100」：116.1% → 1.161 正确放大；万一 BI 真给了 116.1
-           （>10）则原样显示，不会放大 100 倍。 */
-        if (/初诊.*完成率/.test(col || "")) {
+           （>10）则原样显示，不会放大 100 倍。
+           2026-12-23：市场数据 / 网电数据的「总完成率」也是同一套 0~1 小数口径，
+           超额时 n>1（如 1.4157 = 141.57%、1.011 = 101.10%）同样会被误判成
+           「已是百分数」而显示成 1.42% / 1.01%。这两张表按小数口径处理，
+           与初诊完成率同规则（≤10 一律 ×100）。
+           老带新数据除外：它的门店行 BI 直接给 31.58 这种百分数，合计行才是小数，
+           继续沿用「≤1 才 ×100」的原判别。 */
+        if (key === "market" || key === "web" || /初诊.*完成率/.test(col || "")) {
           return `${(n <= 10 ? n * 100 : n).toFixed(2)}%`;
         }
         return `${(n <= 1 ? n * 100 : n).toFixed(2)}%`;
@@ -465,7 +471,7 @@
                   return `<td>${storeNameFix(nm)}</td>`;
                 }
                 const cell = isMoneyCol(c) ? fmtMoneyFixed(r[c]) : fmtCell(r[c]);
-                return `<td class="num">${isRateCol(c) ? fmtRate(r[c], c) : cell}</td>`;
+                return `<td class="num">${isRateCol(c) ? fmtRate(r[c], c, key) : cell}</td>`;
               })
               .join("");
             return `<tr>${tds}</tr>`;
